@@ -5,7 +5,7 @@
     #include "combos.h"
 #endif
 
-#ifdef ADAPTIVEL_KEYS_ENABLED
+#ifdef ADAPTIVE_KEYS_ENABLED
     // Adaptive keys - Hands Down Gold
     #define ADAPTIVE_KEY_TIMEOUT 150
     static uint16_t adaptive_key_timer = 0;
