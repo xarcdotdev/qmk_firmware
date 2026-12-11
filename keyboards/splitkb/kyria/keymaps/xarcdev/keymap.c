@@ -14,6 +14,7 @@
 #endif
 
 // State tracking for NAVR combo layer activation
+#ifndef UC_TL3_ROW // The Aurora Sofle keymap sets its own positions
 // UC_TL3 matrix position on Kyria rev2: row 3, column 1 (left side)
 #define UC_TL3_ROW 3
 #define UC_TL3_COL 1
@@ -25,6 +26,7 @@
 #define HRM_S_COL 5  // CTL
 #define HRM_N_COL 4  // SHT
 #define HRM_D_COL 3  // GUI
+#endif
 
 bool navr_combo_active = false;
 uint8_t navr_combo_mods = 0;  // Track which mods are registered via NAVR combo

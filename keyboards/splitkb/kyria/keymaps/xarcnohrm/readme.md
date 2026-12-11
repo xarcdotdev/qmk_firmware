@@ -1,72 +1,79 @@
 # Kyria xarcnohrm
 
-Hands Down Gold experiment derived from `xarcdev`. The BASE outer-left home key
-is now held Left Shift instead of Esc. All 30 `UC_TL2` + home-row one-shot
-chords are gone, including the two-, three- and four-modifier variants on both
-hands. The other 39 combos keep their terms, order and actions. `keymap.c` and
-`combos.h` are local derivatives; keycodes, QMK settings and Layer Lock source
-are shared with `xarcdev`.
+Hands Down Gold for the Kyria rev2 / Liatris, derived from `xarcdev` to make
+typing feel quicker. `xarcdev` had 30 modifier thumb + home-row combos, so letters
+such as E and I had to wait in case the thumb followed. Those combos are gone, and
+one-shot modifiers on the modifier thumb's layer replace them.
+
+`keymap.c` and `combos.h` are copies. Keycodes and QMK settings, including all
+timings, come from `xarcdev`.
 
 ## Build
 
-From the QMK repository root, for Kyria rev2 / Liatris:
+From the repository root:
 
 ```sh
-make splitkb/kyria/rev2/base:xarcnohrm
-make splitkb/kyria/rev2/base:xarcnohrm KYRIA_LEFT_R3_REPAIR=yes \
-    TARGET=splitkb_kyria_rev2_base_xarcnohrm_LEFT_R3_GP12
-```
-
-The second command is optional and only for the repaired left half (R3 wired to
-Liatris pad 12, forces left handedness). It uses a separate build directory and
-produces `splitkb_kyria_rev2_base_xarcnohrm_LEFT_R3_GP12.uf2`, not the
-normal `splitkb_kyria_rev2_base_xarcnohrm.uf2`. Both use the Liatris converter
-from the inherited `rules.mk`.
-
-### Optional WINM one-shot modifiers
-
-By default, the eight WINM home-row modifiers remain ordinary held modifiers.
-Set `XARC_WINM_ONESHOT=yes` to use standard QMK `OSM()` actions on those same
-keys: left Alt, Ctrl, Shift and GUI on each side. Overlapping taps stack in any
-order, and on the left hand the thumb may land last. In this variant the WINM thumb (`UC_TL2`) is a plain layer key with no Esc
-tap; Esc is the fourth right thumb key instead. Space + R/S/N/D still
-holds NAVR plus that modifier, but a quick tap now types the space and the letter.
-Other layers and the default build are unchanged. Use distinct targets so these experimental UF2s do not
-overwrite the default artifacts:
-
-```sh
-make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes \\
+# Standard
+make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes \
     TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM
-make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes KYRIA_LEFT_R3_REPAIR=yes \\
+
+# Repaired left half only (R3 on GP12, forces left handedness)
+make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes KYRIA_LEFT_R3_REPAIR=yes \
     TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM_LEFT_R3_GP12
 ```
 
-Add `XARC_SHIFT_TAP=yes` (off by default, not tried on hardware) to make
-outer-left Shift also shift the next key when tapped alone; a second tap cancels.
+Each command writes `<TARGET>.uf2` to the repository root.
 
-The second invocation is only for the repaired left half and includes the
-required repair flag. These targets produce separately named UF2 files.
+| Flag | Effect |
+|---|---|
+| `XARC_WINM_ONESHOT=yes` | The behavior described below. Without it, the modifiers act only while held. |
+| `KYRIA_LEFT_R3_REPAIR=yes` | Required for the repaired left half. Never flash it to the right half. |
+| `XARC_SHIFT_TAP=yes` | Needs `XARC_WINM_ONESHOT`. Tapping outer-left Shift alone shifts the next key; a second tap cancels. Not tried on hardware. |
 
-## Check
+## Using it
+
+### One-shot modifiers
+
+Hold the modifier thumb (`UC_TL2`, third key from the right on the left half), tap
+one or more home-row keys, let go, then press the target key. For Super+Shift+Space,
+tap thumb + N + D, then Space.
+
+| | Alt | Ctrl | Shift | Super |
+|---|---|---|---|---|
+| Left hand | R | S | N | D |
+| Right hand | H | I | E | A |
+
+- The home-row keys work in any order. On the left hand the thumb may also land
+  slightly late; on the right hand it must come first.
+- A modifier held past 200 ms is an ordinary held modifier and does not carry over
+  to the next key.
+
+### Esc and Shift
+
+- **Esc** is the fourth right thumb key. The modifier thumb no longer sends it, so a
+  fumbled modifier cannot. `UC_TL1` still taps Esc. While the modifier thumb is
+  held, the right thumb key sends Delete.
+- **Shift** is the outer-left home key, while held. It does nothing on the
+  navigation layer; use N there.
+
+### Space + R, S, N or D
+
+- **Held:** the navigation layer plus Alt, Ctrl, Shift or Super. Space + N + an arrow
+  selects text.
+- **Tapped quickly:** types the space and the letter.
+
+### Tab thumb + R, S, N or D
+
+Alt, Ctrl, Shift or Super + Tab, in any press order. S + N + Tab is Ctrl+Shift+Tab.
+
+## Tests
 
 ```sh
+make test:xarc_winm_oneshot
+make test:xarc_nav_tap
 python3 keyboards/splitkb/kyria/keymaps/xarcnohrm/tests/check.py
 ```
 
-The host check uses `cc` and QMK's combo definitions, without building firmware.
-It compares both dense tables and their callbacks, and checks that the only
-keymap change is the BASE Shift substitution.
-
-- In native QMK tests with isolated 10 ms taps after debounce, `xarcdev`
-  emitted E/I only on release; this trial emitted both on press. O emitted
-  on press in both. This tests report ordering, not switch-to-screen latency.
-- Test rolls with E and I: neither keycode is in a surviving combo. A and R
-  still appear in the table. R can start digraphs or participate in NAVR and
-  Tab combos; A remains the second key of the ordered umlaut combo. Table
-  membership does not mean every press is buffered.
-- Hold the outer-left home key while typing, then release it. It shifts while
-  held and does not latch Shift for the next key.
-- Tap `UC_TL2` for Esc. Hold it first to enter WINM, then hold a home-row
-  modifier there. It acts only while held; tapping the former chords should
-  not latch one-shot modifiers. Space+home-row NAVR held-mod chords still work.
-- Check that T and Space tap normally and hold for FUNL and NAVR respectively.
+The first two run the real keymap in QMK's simulator, without debounce or hardware.
+`check.py` confirms that the build without `XARC_WINM_ONESHOT` differs from `xarcdev`
+only in the outer-left Shift and the 30 removed combos.
