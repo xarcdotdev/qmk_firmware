@@ -7,6 +7,10 @@ void advance_time(uint32_t ms);
 }
 using testing::_;
 
+#ifndef NAV_KEYS // tests/xarc_sofle_nav_tap runs this file with its own
+#    define NAV_KEYS e = key(0, 0), o = key(0, 1), d = key(1, 3), n = key(1, 4), s = key(1, 5), r = key(1, 6), space = key(3, 1), winm = key(3, 2)
+#endif
+
 class Nav : public TestFixture {
   protected:
     TestDriver        driver;
@@ -37,7 +41,7 @@ class Nav : public TestFixture {
         for (uint8_t l = 0; l < keymap_layer_count(); ++l) add_key(KeymapKey(l, col, row, keycode_at_keymap_location_raw(l, row, col)));
         return KeymapKey(0, col, row, keycode_at_keymap_location_raw(0, row, col));
     }
-    KeymapKey e = key(0, 0), o = key(0, 1), d = key(1, 3), n = key(1, 4), s = key(1, 5), r = key(1, 6), space = key(3, 1), winm = key(3, 2);
+    KeymapKey NAV_KEYS;
 
     void down(KeymapKey &k, unsigned ms) { k.press(); idle_for(ms); }
     void up(KeymapKey &k, unsigned ms) { k.release(); idle_for(ms); }
