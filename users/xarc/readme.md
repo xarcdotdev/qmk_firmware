@@ -51,7 +51,7 @@ tap thumb + N + D, then Space.
 
 ### Esc and Shift
 
-- **Esc** is the fourth right thumb key. The modifier thumb no longer sends it, so a
+- **Esc** is G + M pressed together, or the fourth right thumb key. The modifier thumb no longer sends it, so a
   fumbled modifier cannot. `UC_TL1` still taps Esc. While the modifier thumb is
   held, the right thumb key sends Delete.
 - **Shift** is the outer-left home key, while held. It does nothing on the

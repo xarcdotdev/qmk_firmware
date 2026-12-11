@@ -7,7 +7,7 @@ void advance_time(uint32_t ms);
 }
 
 using testing::_;
-enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T, Space, Tab, Oe };
+enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T, Space, Tab, Oe, G, M };
 
 class Winm : public TestFixture {
   protected:
@@ -678,6 +678,18 @@ TEST_F(Umlaut, OneShotShiftGivesCapital) {
     });
     roll(oe, a, 5);
     EXPECT_EQ(mods, MOD_BIT(KC_LSFT));
+}
+TEST_F(Umlaut, GAndMMakeEsc) {
+    auto              g = key(G), m = key(M);
+    const std::string esc{char('a' + KC_ESC - KC_A)};
+    for (unsigned gap : {1u, 10u, 18u}) {
+        roll(g, m, gap);
+        EXPECT_EQ(screen, esc) << gap;
+        roll(m, g, gap);
+        EXPECT_EQ(screen, esc) << gap;
+    }
+    roll(g, m, 25);
+    EXPECT_EQ(screen, "gm");
 }
 TEST_F(Winm, HIsImmediate) {
     TestDriver driver;

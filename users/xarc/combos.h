@@ -21,12 +21,12 @@ enum combo_events  {
     AE_UMLAUT,
     QU_COMBO,
     GJ_COMBO,
+    ESC_COMBO,
 
     // H-digraph combos
     TH_COMBO,
     CH_COMBO,
     SH_COMBO,
-    GH_COMBO,
     PH_COMBO,
     SCH_COMBO,
 
@@ -94,12 +94,12 @@ const uint16_t PROGMEM qu_combo[] = { DE_G, DE_P, COMBO_END };              // G
 
 // Combos for efficiency
 const uint16_t PROGMEM gj_combo[] = { DE_G, DE_J, COMBO_END };              // G + J = Alt+F4
+const uint16_t PROGMEM esc_combo[] = { DE_G, DE_M, COMBO_END };             // G + M = Esc
 
 // H-digraph combos (Hands Down Gold recommended)
 const uint16_t PROGMEM th_combo[] = { ALT_R_HD, GUI_D_HD, COMBO_END };      // R + D = TH
 const uint16_t PROGMEM ch_combo[] = { GUI_D_HD, SHT_N_HD, COMBO_END };      // D + N = CH
 const uint16_t PROGMEM sh_combo[] = { DE_S, DE_N, COMBO_END };              // S + N = SH
-const uint16_t PROGMEM gh_combo[] = { DE_G, DE_M, COMBO_END };              // G + M = GH
 const uint16_t PROGMEM ph_combo[] = { DE_P, DE_M, COMBO_END };              // P + M = PH
 const uint16_t PROGMEM sch_combo[] = { ALT_R_HD, CTL_S_HD, SHT_N_HD, COMBO_END };  // R + S + N = SCH
 
@@ -164,12 +164,12 @@ combo_t key_combos[COMBO_LENGTH] = {
 
     // Combos for efficiency
     [GJ_COMBO] = COMBO_ACTION(gj_combo),
+    [ESC_COMBO] = COMBO(esc_combo, KC_ESC),
 
     // H-digraph combos
     [TH_COMBO] = COMBO_ACTION(th_combo),
     [CH_COMBO] = COMBO_ACTION(ch_combo),
     [SH_COMBO] = COMBO_ACTION(sh_combo),
-    [GH_COMBO] = COMBO_ACTION(gh_combo),
     [PH_COMBO] = COMBO_ACTION(ph_combo),
     [SCH_COMBO] = COMBO_ACTION(sch_combo),
 
@@ -314,12 +314,6 @@ void process_combo_event(uint16_t combo_index, bool pressed) {
                 tap_code16(DE_H);
             }
             break;
-        case GH_COMBO:
-            if (pressed) {
-                tap_code16(DE_G);
-                tap_code16(DE_H);
-            }
-            break;
         case PH_COMBO:
             if (pressed) {
                 tap_code16(DE_P);
@@ -458,8 +452,8 @@ uint16_t get_combo_term(uint16_t combo_index, combo_t *combo) {
         case TH_COMBO:
         case CH_COMBO:
         case SH_COMBO:
-        case GH_COMBO:
         case PH_COMBO:
+        case ESC_COMBO:
             return 20;
         case SCH_COMBO:
             return 30;  // 3 keys
@@ -532,9 +526,9 @@ bool get_combo_must_press_in_order(uint16_t combo_index, combo_t *combo) {
         case TH_COMBO:
         case CH_COMBO:
         case SH_COMBO:
-        case GH_COMBO:
         case PH_COMBO:
         case SCH_COMBO:
+        case ESC_COMBO:
 
         // Modifier + key combos (single modifier)
         case GUI_TAB:
