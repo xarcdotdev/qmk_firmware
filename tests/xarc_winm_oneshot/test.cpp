@@ -7,7 +7,7 @@ void advance_time(uint32_t ms);
 }
 
 using testing::_;
-enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T, Space, Tab };
+enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T, Space, Tab, Oe };
 
 class Winm : public TestFixture {
   protected:
@@ -490,3 +490,203 @@ TEST_P(TabChord, AnyPressOrder) {
     } while (std::next_permutation(order.begin(), order.end()));
 }
 INSTANTIATE_TEST_SUITE_P(Combos, TabChord, testing::Combine(testing::Range(0, 5), testing::Values(1u, 20u, 35u)));
+
+// Home-row letters that are already typed when the WINM thumb lands are taken back
+// and become one-shots. `screen` is what a text field would show.
+class LateThumb : public Winm {
+  protected:
+    TestDriver        driver;
+    std::string       screen;
+    uint8_t           o_mods = 0xFF; // Modifiers on the last O.
+    report_keyboard_t last = {};
+    KeymapKey         thumb = key(Thumb), l = key(L), o = key(O);
+
+    LateThumb() {
+        EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([this](report_keyboard_t &rep) {
+            for (uint8_t code : rep.keys) {
+                if (code == KC_NO || std::find(std::begin(last.keys), std::end(last.keys), code) != std::end(last.keys)) continue;
+                if (code == KC_BSPC) {
+                    EXPECT_EQ(rep.mods, 0) << "Ctrl+Backspace would delete a word";
+                    if (!screen.empty()) screen.pop_back();
+                    continue;
+                }
+                if (code == KC_O) o_mods = rep.mods;
+                screen += char('a' + code - KC_A);
+            }
+            last = rep;
+        });
+        tap_key(l, 30); // Something an extra Backspace would damage.
+        idle_for(100);
+    }
+    void finish(uint8_t mods, const char *text) {
+        idle_for(60);
+        EXPECT_EQ(layer_state, 0) << "WINM is stuck on";
+        tap_key(o, 30);
+        idle_for(60);
+        EXPECT_EQ(o_mods, mods);
+        EXPECT_EQ(screen, text);
+        tap_key(o, 30);
+        idle_for(60);
+        EXPECT_EQ(o_mods, 0) << "modifiers leaked onto the next key";
+        EXPECT_EQ(get_mods() | get_oneshot_mods(), 0);
+        clear_oneshot_mods();
+        clear_mods();
+        layer_clear();
+    }
+};
+using LateParam = std::tuple<int, unsigned, bool>; // mod, gap, thumb released first
+class LateThumbOne : public LateThumb, public testing::WithParamInterface<LateParam> {};
+TEST_P(LateThumbOne, ArmsTheModifier) {
+    const Mod &m = mods[std::get<0>(GetParam())];
+    auto       k = key(m.pos);
+    k.press();
+    idle_for(std::get<1>(GetParam()));
+    thumb.press();
+    idle_for(40);
+    auto &first = std::get<2>(GetParam()) ? thumb : k, &second = std::get<2>(GetParam()) ? k : thumb;
+    first.release();
+    idle_for(10);
+    second.release();
+    finish(m.bit, "lo");
+}
+INSTANTIATE_TEST_SUITE_P(AllMods, LateThumbOne, testing::Combine(testing::Range(0, 8), testing::Values(1u, 8u, 15u, 25u, 38u), testing::Bool()), [](const testing::TestParamInfo<LateParam> &i) {
+    return std::string(mods[std::get<0>(i.param)].name) + "_Gap" + std::to_string(std::get<1>(i.param)) + (std::get<2>(i.param) ? "_ThumbUpFirst" : "_LetterUpFirst");
+});
+
+using LatePairParam = std::tuple<int, int, unsigned>; // first, second, gap
+class LateThumbTwo : public LateThumb, public testing::WithParamInterface<LatePairParam> {};
+TEST_P(LateThumbTwo, ArmsBoth) {
+    const Mod &a = mods[std::get<0>(GetParam())], &b = mods[std::get<1>(GetParam())];
+    if (a.bit == b.bit) return;
+    auto x = key(a.pos), y = key(b.pos);
+    for (auto *k : {&x, &y}) {
+        k->press();
+        idle_for(std::get<2>(GetParam()));
+    }
+    thumb.press();
+    idle_for(40);
+    for (auto *k : {&x, &thumb, &y}) {
+        k->release();
+        idle_for(10);
+    }
+    finish(a.bit | b.bit, "lo");
+}
+INSTANTIATE_TEST_SUITE_P(Pairs, LateThumbTwo, testing::Combine(testing::Range(0, 8), testing::Range(0, 8), testing::Values(1u, 8u, 15u)));
+
+TEST_F(LateThumb, HeldLetterBecomesHeldModifier) {
+    auto e = key(E);
+    e.press();
+    idle_for(15);
+    thumb.press();
+    idle_for(250);
+    EXPECT_EQ(get_mods(), MOD_BIT(KC_LSFT));
+    thumb.release();
+    idle_for(10);
+    e.release();
+    finish(0, "lo");
+}
+// Letters that must stay.
+TEST_F(LateThumb, OutsideTheWindowStays) {
+    auto e = key(E);
+    e.press();
+    idle_for(45);
+    thumb.press();
+    idle_for(40);
+    e.release();
+    thumb.release();
+    finish(0, "leo");
+}
+TEST_F(LateThumb, ReleasedLetterStays) {
+    auto e = key(E);
+    tap_key(e, 15);
+    idle_for(5);
+    tap_key(thumb, 40);
+    finish(0, "leo");
+}
+TEST_F(LateThumb, NewerKeyIsNotDeleted) {
+    auto e = key(E);
+    e.press();
+    idle_for(10);
+    o.press();
+    idle_for(10);
+    thumb.press();
+    idle_for(40);
+    e.release();
+    o.release();
+    thumb.release();
+    finish(0, "leoo");
+}
+TEST_F(LateThumb, ShortcutIsNotUndone) { // Ctrl+E: there is no letter to delete.
+    auto e = key(E);
+    for (bool oneshot : {false, true}) {
+        oneshot ? set_oneshot_mods(MOD_BIT(KC_LCTL)) : register_mods(MOD_BIT(KC_LCTL));
+        e.press();
+        idle_for(10);
+        if (!oneshot) unregister_mods(MOD_BIT(KC_LCTL));
+        thumb.press();
+        idle_for(40);
+        e.release();
+        thumb.release();
+        idle_for(60);
+    }
+    finish(0, "leeo");
+}
+
+// Ö + A = Ä, in either order within the combo term.
+class Umlaut : public LateThumb {
+  protected:
+    KeymapKey oe = key(Oe), a = key(A);
+    // Logged as 'a' + code - KC_A.
+    const std::string ae_text{char('a' + KC_QUOT - KC_A)}, oe_text{char('a' + KC_SCLN - KC_A)};
+
+    void roll(KeymapKey &x, KeymapKey &y, unsigned gap) {
+        screen.clear();
+        x.press();
+        idle_for(gap);
+        y.press();
+        idle_for(60);
+        x.release();
+        idle_for(10);
+        y.release();
+        idle_for(60);
+    }
+};
+TEST_F(Umlaut, OeAndAMakeAe) {
+    for (unsigned gap : {1u, 10u, 18u}) {
+        roll(oe, a, gap);
+        EXPECT_EQ(screen, ae_text) << gap;
+        roll(a, oe, gap);
+        EXPECT_EQ(screen, ae_text) << gap;
+    }
+}
+TEST_F(Umlaut, SlowerStaysTwoLetters) {
+    roll(oe, a, 25);
+    EXPECT_EQ(screen, oe_text + "a");
+    roll(a, oe, 25);
+    EXPECT_EQ(screen, "a" + oe_text);
+}
+TEST_F(Umlaut, DoubleTapIsTwoOe) {
+    screen.clear();
+    for (int i = 0; i < 2; ++i) { tap_key(oe, 40); idle_for(40); }
+    EXPECT_EQ(screen, oe_text + oe_text);
+}
+TEST_F(Umlaut, OneShotShiftGivesCapital) {
+    set_oneshot_mods(MOD_BIT(KC_LSFT));
+    uint8_t mods = 0;
+    EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([&](report_keyboard_t &r) {
+        for (uint8_t code : r.keys) if (code == KC_QUOT) mods = r.mods;
+    });
+    roll(oe, a, 5);
+    EXPECT_EQ(mods, MOD_BIT(KC_LSFT));
+}
+TEST_F(Winm, HIsImmediate) {
+    TestDriver driver;
+    auto       h = key(H);
+    EXPECT_REPORT(driver, (KC_H));
+    h.press();
+    idle_for(2);
+    VERIFY_AND_CLEAR(driver);
+    EXPECT_EMPTY_REPORT(driver);
+    h.release();
+    idle_for(10);
+}

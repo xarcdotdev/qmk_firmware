@@ -34,6 +34,13 @@ def main():
     expected = (REFERENCE / "keymap.c").read_bytes().rstrip(b"\n") + b"\n"
     expected = expected.replace(b"| ESC        |   R  |", b"| SHIFT      |   R  |", 1)
     expected = expected.replace(b"  KC_ESC,   DE_R,", b"  KC_LSFT,  DE_R,", 1)
+    for old, new in (  # A plain Ö key, so that the Ö + A combo can see it.
+        (b"    TD_UMLAUT,\n", b""),
+        (b"    [TD_UMLAUT] = ACTION_TAP_DANCE_DOUBLE(DE_OE, DE_AE),\n", b""),
+        (b"TD(TD_UMLAUT), DE_A,", b"DE_OE,   DE_A,"),
+    ):
+        assert expected.count(old) == 1
+        expected = expected.replace(old, new)
     winm_mods = (
         b"#ifdef KYRIA_LEFT_R3_REPAIR\n"
         b"// This UF2 is only for the repaired half. Do not probe R3 to determine handedness.\n"
@@ -78,7 +85,7 @@ def main():
     expected = expected.replace(nav_end, nav_end + b"#ifdef XARC_WINM_ONESHOT\n    nav_tap_task();\n#endif\n")
     expected += b'\n#ifdef XARC_WINM_ONESHOT\n#include "winm_oneshot.h"\n#endif\n'
     actual_keymap = (MAP / "keymap.c").read_bytes()
-    assert actual_keymap == expected, "Unexpected keymap change beyond BASE Shift and conditional WINM modifiers"
+    assert actual_keymap == expected, "Unexpected keymap change beyond BASE Shift, plain Ö and conditional WINM modifiers"
     rules = (MAP / "rules.mk").read_text()
     assert "ifeq ($(XARC_WINM_ONESHOT),yes)\n    OPT_DEFS += -DXARC_WINM_ONESHOT\nendif" in rules
     print("Keymap: default WINM retains all eight held modifiers; opt-in changes only those to side-matched OSM")
@@ -99,13 +106,17 @@ def main():
     assert {frozenset(keys) for keys, _ in removed} == expected_family
     assert all(keys[0] == thumb and " oneshot=" in behavior for keys, behavior in removed)
     assert not any(" oneshot=" in behavior for _, behavior in actual)
+    # Letter R + arrow (Right, Left, Down, Up) and H + T thumb + F4 could never fire.
+    dead = [entry for entry in reference if {0x3D, 0x4F, 0x50, 0x51, 0x52} & set(entry[0])]
+    assert len(dead) == 5
+    removed += dead
     assert actual == [entry for entry in reference if entry not in removed], "Active combo tables differ"
-    print(f"Combo table: {len(reference)} -> {len(actual)} dense entries; only the 30 one-shot chords removed")
+    print(f"Combo table: {len(reference)} -> {len(actual)} dense entries; only the 30 one-shot chords and 5 dead combos removed")
     print("Surviving keys, order, actions, terms and tap/order policies match")
 
     candidates = {key for keys, _ in actual for key in keys}
-    assert {a, r} <= candidates and not {e, i, thumb} & candidates
-    print("Combo candidates: A and R remain; E, I and UC_TL2 are absent")
+    assert {a, r} <= candidates and not {e, i, h, thumb} & candidates
+    print("Combo candidates: A and R remain; E, I, H and UC_TL2 are absent")
 
 
 if __name__ == "__main__":

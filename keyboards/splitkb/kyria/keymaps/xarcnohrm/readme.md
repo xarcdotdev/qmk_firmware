@@ -43,8 +43,8 @@ tap thumb + N + D, then Space.
 | Left hand | R | S | N | D |
 | Right hand | H | I | E | A |
 
-- The home-row keys work in any order. On the left hand the thumb may also land
-  slightly late; on the right hand it must come first.
+- The keys work in any order, and the thumb may land up to 40 ms late. A letter that
+  was already typed by then, usually E, I or H, is taken back with a Backspace.
 - A modifier held past 200 ms is an ordinary held modifier and does not carry over
   to the next key.
 
@@ -55,6 +55,10 @@ tap thumb + N + D, then Space.
   held, the right thumb key sends Delete.
 - **Shift** is the outer-left home key, while held. It does nothing on the
   navigation layer; use N there.
+
+### Ä
+
+Press Ö + A together.
 
 ### Space + R, S, N or D
 
@@ -76,4 +80,4 @@ python3 keyboards/splitkb/kyria/keymaps/xarcnohrm/tests/check.py
 
 The first two run the real keymap in QMK's simulator, without debounce or hardware.
 `check.py` confirms that the build without `XARC_WINM_ONESHOT` differs from `xarcdev`
-only in the outer-left Shift and the 30 removed combos.
+only in the outer-left Shift, the plain Ö key and the 35 removed combos.

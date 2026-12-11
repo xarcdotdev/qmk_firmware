@@ -14,12 +14,6 @@ extern uint8_t navr_combo_mods;
 //Name of combos
 enum combo_events  {
 
-    ALT_UP,
-    ALT_LEFT,
-    ALT_RIGHT,
-    ALT_DOWN,
-    ALT_F4_COMBO,
-
     // Hands Down Gold combos
     SEMICOLON_COMBO,
     COLON_COMBO,
@@ -95,7 +89,7 @@ int COMBO_LEN = COMBO_LENGTH;
 const uint16_t PROGMEM semicolon_combo[] = { DE_COMM, DE_DOT, COMBO_END };  // , + . = ;
 const uint16_t PROGMEM colon_combo[] = { DE_DOT, DE_DQUO, COMBO_END };      // . + " = :
 const uint16_t PROGMEM underscore_combo[] = { DE_DQUO, DE_QUOT, COMBO_END };   // " + ' = _
-const uint16_t PROGMEM ae_umlaut_combo[] = { DE_OE, DE_A, COMBO_END };       // A + E = Ä
+const uint16_t PROGMEM ae_umlaut_combo[] = { DE_OE, DE_A, COMBO_END };       // Ö + A = Ä
 const uint16_t PROGMEM qu_combo[] = { DE_G, DE_P, COMBO_END };              // G + P = Q
 
 // Combos for efficiency
@@ -118,12 +112,6 @@ const uint16_t PROGMEM sht_tab_combo[] = { SHT_N_HD, UC_TL4, COMBO_END };
 const uint16_t PROGMEM alt_tab_combo[] = { ALT_R_HD, UC_TL4, COMBO_END };
 const uint16_t PROGMEM ctl_tab_combo[] = { CTL_S_HD, UC_TL4, COMBO_END };
 // const uint16_t PROGMEM alt_space_combo[] = { DE_R, UC_TL3, COMBO_END };
-
-const uint16_t PROGMEM alt_up_combo[] = { ALT_R_HD, KC_UP, COMBO_END };
-const uint16_t PROGMEM alt_down_combo[] = { ALT_R_HD, KC_DOWN, COMBO_END };
-const uint16_t PROGMEM alt_left_combo[] = { ALT_R_HD, KC_LEFT, COMBO_END };
-const uint16_t PROGMEM alt_right_combo[] = { ALT_R_HD, KC_RGHT, COMBO_END };
-const uint16_t PROGMEM alt_f4_combo[] = { ALT_H_HD, UC_TR3, KC_F4, COMBO_END };
 
 // Two-modifier + key combos
 const uint16_t PROGMEM sht_ctl_tab_combo[] = { CTL_S_HD, SHT_N_HD, UC_TL4, COMBO_END };
@@ -167,12 +155,6 @@ const uint16_t PROGMEM nav_alt_gui_combo[] = { UC_TL3, ALT_R_HD, GUI_D_HD, COMBO
 
 //Combo Action
 combo_t key_combos[COMBO_LENGTH] = {
-    [ALT_UP] = COMBO(alt_up_combo, LALT(KC_UP)),
-    [ALT_DOWN] = COMBO(alt_down_combo, LALT(KC_DOWN)),
-    [ALT_LEFT] = COMBO(alt_left_combo, LALT(KC_LEFT)),
-    [ALT_RIGHT] = COMBO(alt_right_combo, LALT(KC_RGHT)),
-    [ALT_F4_COMBO] = COMBO(alt_f4_combo, LALT(KC_F4)),
-
     // Hands Down Gold combos
     [SEMICOLON_COMBO] = COMBO(semicolon_combo, DE_SCLN),
     [COLON_COMBO] = COMBO(colon_combo, DE_COLN),
@@ -470,7 +452,7 @@ uint16_t get_combo_term(uint16_t combo_index, combo_t *combo) {
         case GJ_COMBO:
             return 30;
         case AE_UMLAUT:
-            return 20;  // Shorter window to prevent misfires on common A-E sequences
+            return 20;  // Shorter window to prevent misfires on fast Ö-A sequences
 
         // H-digraph combos
         case TH_COMBO:
@@ -546,7 +528,7 @@ bool get_combo_must_press_in_order(uint16_t combo_index, combo_t *combo) {
         case SEMICOLON_COMBO:
         case COLON_COMBO:
         case UNDERSCORE_COMBO:
-        case AE_UMLAUT: // currently ö is tapdance so it will not work probably
+        case AE_UMLAUT:
 
         // H-digraph combos
         case TH_COMBO:
@@ -564,7 +546,6 @@ bool get_combo_must_press_in_order(uint16_t combo_index, combo_t *combo) {
 #endif
         case CTL_TAB:
         // case ALT_SPACE:
-        case ALT_F4_COMBO:
         case SHT_CTL_TAB:
 
         // // Two-modifier + Space combos
