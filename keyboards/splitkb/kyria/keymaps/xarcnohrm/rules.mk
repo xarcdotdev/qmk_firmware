@@ -2,3 +2,7 @@
 XARCDEV_PATH := $(dir $(lastword $(MAKEFILE_LIST)))../xarcdev
 VPATH += $(XARCDEV_PATH)
 include $(XARCDEV_PATH)/rules.mk
+
+ifeq ($(XARC_WINM_ONESHOT),yes)
+    OPT_DEFS += -DXARC_WINM_ONESHOT
+endif

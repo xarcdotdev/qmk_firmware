@@ -36,6 +36,18 @@ bool is_keyboard_left_impl(void) {
 }
 #endif
 
+#ifdef XARC_WINM_ONESHOT
+    #define WINM_ALT  OSM(MOD_LALT)
+    #define WINM_CTRL OSM(MOD_LCTL)
+    #define WINM_SHFT OSM(MOD_LSFT)
+    #define WINM_GUI  OSM(MOD_LGUI)
+#else
+    #define WINM_ALT  KC_LALT
+    #define WINM_CTRL KC_LCTL
+    #define WINM_SHFT KC_LSFT
+    #define WINM_GUI  KC_LGUI
+#endif
+
 void keyboard_pre_init_user(void) {
     gpio_set_pin_output(24);
     gpio_write_pin_high(24);
@@ -148,7 +160,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 */
 [WINM] = LAYOUT(
   TO(BASE),  HYPR(KC_LEFT), HYPR(KC_RGHT), LCG(KC_LEFT), LCG(KC_RIGHT), KC_TRNS,                                  HYPR(KC_LEFT),  LAG(KC_LEFT), LAG(KC_DOWN),  LAG(KC_UP),  LAG(KC_RGHT), HYPR(KC_RGHT),
-  KC_TRNS,   KC_LALT,       KC_LCTL,       KC_LSFT,      KC_LGUI,       LCG(DE_U),                                KC_TRNS,       KC_LGUI,       KC_LSFT,       KC_LCTL,      KC_LALT,       KC_NU,
+  KC_TRNS,   WINM_ALT,      WINM_CTRL,     WINM_SHFT,    WINM_GUI,      LCG(DE_U),                                KC_TRNS,       WINM_GUI,      WINM_SHFT,    WINM_CTRL,    WINM_ALT,      KC_NU,
   KC_TRNS,   KC_TRNS,       KC_TRNS,       LSAG(KC_TAB), LAG(KC_TAB),  KC_TRNS,  KC_NU,  KC_NU,  KC_NU,  KC_NU,  LCG(KC_LEFT), LGUI(KC_LEFT),  LGUI(KC_DOWN),  LGUI(KC_UP),   LGUI(KC_RGHT),  LCG(KC_RGHT),
                             KC_TRNS,       KC_TRNS,      KC_TRNS,       KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_DEL, KC_TRNS
 ),

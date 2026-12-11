@@ -34,8 +34,41 @@ def main():
     expected = (REFERENCE / "keymap.c").read_bytes().rstrip(b"\n") + b"\n"
     expected = expected.replace(b"| ESC        |   R  |", b"| SHIFT      |   R  |", 1)
     expected = expected.replace(b"  KC_ESC,   DE_R,", b"  KC_LSFT,  DE_R,", 1)
-    assert (MAP / "keymap.c").read_bytes() == expected, "Expected only a BASE Shift change"
-    print("Keymap: only BASE outer-left home changes (Esc -> held Shift)")
+    winm_mods = (
+        b"#ifdef KYRIA_LEFT_R3_REPAIR\n"
+        b"// This UF2 is only for the repaired half. Do not probe R3 to determine handedness.\n"
+        b"bool is_keyboard_left_impl(void) {\n    return true;\n}\n#endif\n"
+    )
+    winm_mods += (
+        b"\n#ifdef XARC_WINM_ONESHOT\n"
+        b"    #define WINM_ALT  OSM(MOD_LALT)\n"
+        b"    #define WINM_CTRL OSM(MOD_LCTL)\n"
+        b"    #define WINM_SHFT OSM(MOD_LSFT)\n"
+        b"    #define WINM_GUI  OSM(MOD_LGUI)\n"
+        b"#else\n"
+        b"    #define WINM_ALT  KC_LALT\n"
+        b"    #define WINM_CTRL KC_LCTL\n"
+        b"    #define WINM_SHFT KC_LSFT\n"
+        b"    #define WINM_GUI  KC_LGUI\n"
+        b"#endif\n"
+    )
+    expected = expected.replace(
+        b"#ifdef KYRIA_LEFT_R3_REPAIR\n// This UF2 is only for the repaired half. Do not probe R3 to determine handedness.\n"
+        b"bool is_keyboard_left_impl(void) {\n    return true;\n}\n#endif\n",
+        winm_mods, 1,
+    )
+    expected = expected.replace(
+        b"  KC_TRNS,   KC_LALT,       KC_LCTL,       KC_LSFT,      KC_LGUI,       LCG(DE_U),"
+        b"                                KC_TRNS,       KC_LGUI,       KC_LSFT,       KC_LCTL,      KC_LALT,       KC_NU,",
+        b"  KC_TRNS,   WINM_ALT,      WINM_CTRL,     WINM_SHFT,    WINM_GUI,      LCG(DE_U),"
+        b"                                KC_TRNS,       WINM_GUI,      WINM_SHFT,    WINM_CTRL,    WINM_ALT,      KC_NU,",
+        1,
+    )
+    actual_keymap = (MAP / "keymap.c").read_bytes()
+    assert actual_keymap == expected, "Unexpected keymap change beyond BASE Shift and conditional WINM modifiers"
+    rules = (MAP / "rules.mk").read_text()
+    assert "ifeq ($(XARC_WINM_ONESHOT),yes)\n    OPT_DEFS += -DXARC_WINM_ONESHOT\nendif" in rules
+    print("Keymap: default WINM retains all eight held modifiers; opt-in changes only those to side-matched OSM")
 
     with TemporaryDirectory() as directory:
         tmp = Path(directory)

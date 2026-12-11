@@ -23,6 +23,24 @@ produces `splitkb_kyria_rev2_base_xarcnohrm_LEFT_R3_GP12.uf2`, not the
 normal `splitkb_kyria_rev2_base_xarcnohrm.uf2`. Both use the Liatris converter
 from the inherited `rules.mk`.
 
+### Optional WINM one-shot modifiers
+
+By default, the eight WINM home-row modifiers remain ordinary held modifiers.
+Set `XARC_WINM_ONESHOT=yes` to use standard QMK `OSM()` actions on those same
+keys: left Alt, Ctrl, Shift and GUI on each side. Other layers and the default
+build are unchanged. Use distinct targets so these experimental UF2s do not
+overwrite the default artifacts:
+
+```sh
+make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes \\
+    TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM
+make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes KYRIA_LEFT_R3_REPAIR=yes \\
+    TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM_LEFT_R3_GP12
+```
+
+The second invocation is only for the repaired left half and includes the
+required repair flag. These targets produce separately named UF2 files.
+
 ## Check
 
 ```sh
