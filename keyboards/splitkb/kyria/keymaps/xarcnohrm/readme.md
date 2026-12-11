@@ -5,8 +5,9 @@ typing feel quicker. `xarcdev` had 30 modifier thumb + home-row combos, so lette
 such as E and I had to wait in case the thumb followed. Those combos are gone, and
 one-shot modifiers on the modifier thumb's layer replace them.
 
-`keymap.c` and `combos.h` are copies. Keycodes and QMK settings, including all
-timings, come from `xarcdev`.
+`keymap.c` and `combos.h` are copies. Keycodes and QMK settings, including the
+timings, come from `xarcdev`. Only the Space and Tab + home-row combos are shorter:
+40 ms, so that R, S, N and D are typed sooner.
 
 ## Build
 
@@ -80,4 +81,5 @@ python3 keyboards/splitkb/kyria/keymaps/xarcnohrm/tests/check.py
 
 The first two run the real keymap in QMK's simulator, without debounce or hardware.
 `check.py` confirms that the build without `XARC_WINM_ONESHOT` differs from `xarcdev`
-only in the outer-left Shift, the plain Ö key and the 35 removed combos.
+only in the outer-left Shift, the plain Ö key, the 35 removed combos and the 40 ms term
+of the Space and Tab + home-row combos.

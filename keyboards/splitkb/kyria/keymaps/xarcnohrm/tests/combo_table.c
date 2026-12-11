@@ -22,7 +22,7 @@ uint8_t navr_combo_mods;
 #include "combos.h"
 
 int main(void) {
-    printf("%u %u %u %u %u %u %u %u %u\n", UC_TL2, DE_R, DE_S, DE_N, DE_D, DE_A, DE_E, DE_I, DE_H);
+    printf("%u %u %u %u %u %u %u %u %u %u %u\n", UC_TL3, UC_TL4, UC_TL2, DE_R, DE_S, DE_N, DE_D, DE_A, DE_E, DE_I, DE_H);
     assert(COMBO_LEN == sizeof(key_combos) / sizeof(key_combos[0]));
     for (uint16_t i = 0; i < COMBO_LEN; ++i) {
         combo_t *combo = &key_combos[i];

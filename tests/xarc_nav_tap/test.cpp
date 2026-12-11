@@ -58,7 +58,7 @@ class Nav : public TestFixture {
 TEST_F(Nav, QuickTapTypesBothInOrder) {
     std::pair<KeymapKey *, const char *> letters[] = {{&r, "r"}, {&s, "s"}, {&n, "n"}, {&d, "d"}};
     for (auto &[k, name] : letters) {
-        for (unsigned gap : {1u, 15u, 30u, 45u}) {
+        for (unsigned gap : {1u, 15u, 30u, 38u}) {
             for (unsigned hold : {5u, 30u, 70u, 110u}) {
                 for (bool space_first : {true, false}) {
                     for (bool space_up_first : {true, false}) {

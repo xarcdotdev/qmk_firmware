@@ -690,3 +690,20 @@ TEST_F(Winm, HIsImmediate) {
     h.release();
     idle_for(10);
 }
+TEST_F(Winm, LeftHomeRowWaitsAtMost40Ms) {
+    TestDriver driver;
+    for (Position pos : {R, S, N, D}) {
+        auto k = key(pos);
+        EXPECT_NO_REPORT(driver);
+        k.press();
+        idle_for(38);
+        VERIFY_AND_CLEAR(driver);
+        EXPECT_REPORT(driver, (k.code));
+        idle_for(5);
+        VERIFY_AND_CLEAR(driver);
+        EXPECT_EMPTY_REPORT(driver);
+        k.release();
+        idle_for(60);
+        VERIFY_AND_CLEAR(driver);
+    }
+}

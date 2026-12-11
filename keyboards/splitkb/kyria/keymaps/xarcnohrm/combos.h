@@ -470,7 +470,7 @@ uint16_t get_combo_term(uint16_t combo_index, combo_t *combo) {
         case ALT_TAB:
         case CTL_TAB:
         // case ALT_SPACE:
-            return 50;  // Preserve the single-modifier Tab term from xarcdev.
+            return 40;  // The longest terms R, S, N and D wait for.
 
         // // Two-modifier + Space combos
         // case GUI_SHT_SPACE:
@@ -507,16 +507,14 @@ uint16_t get_combo_term(uint16_t combo_index, combo_t *combo) {
         case NAV_CTL_L:
         case NAV_SHT_L:
         case NAV_GUI_L:
-            return 50;  // 2 keys
-
-        // NAVR + two-modifier combos (3 keys)
+        // NAVR + two-modifier combos; the term restarts with each key
         case NAV_CTL_SHT:
         case NAV_CTL_ALT:
         case NAV_CTL_GUI:
         case NAV_SHT_ALT:
         case NAV_SHT_GUI:
         case NAV_ALT_GUI:
-            return 60;  // 3 keys need slightly more time
+            return 40;
     }
     return COMBO_TERM;  // Default 40ms from config.h
 }

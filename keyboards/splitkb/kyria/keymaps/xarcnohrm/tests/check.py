@@ -98,7 +98,7 @@ def main():
         codes, actual = dump(MAP, tmp)
 
     assert codes == ref_codes
-    thumb, r, s, n, d, a, e, i, h = codes
+    space, tab, thumb, r, s, n, d, a, e, i, h = codes
     expected_family = {frozenset((thumb, *keys)) for hand in ((r, s, n, d), (a, e, i, h))
                        for size in range(1, 5) for keys in combinations(hand, size)}
     removed = [(keys, behavior) for keys, behavior in reference if frozenset(keys) in expected_family]
@@ -110,9 +110,19 @@ def main():
     dead = [entry for entry in reference if {0x3D, 0x4F, 0x50, 0x51, 0x52} & set(entry[0])]
     assert len(dead) == 5
     removed += dead
-    assert actual == [entry for entry in reference if entry not in removed], "Active combo tables differ"
+    # Space or Tab + left home row: 40 ms instead of 50 or 60.
+    expected = []
+    for keys, behavior in reference:
+        if (keys, behavior) in removed:
+            continue
+        if {space, tab} & set(keys) and {r, s, n, d} & set(keys):
+            keycode, term, rest = behavior.split(maxsplit=2)
+            assert term in ("40", "50", "60")
+            behavior = f" {keycode} 40 {rest}"
+        expected.append((keys, behavior))
+    assert actual == expected, "Active combo tables differ"
     print(f"Combo table: {len(reference)} -> {len(actual)} dense entries; only the 30 one-shot chords and 5 dead combos removed")
-    print("Surviving keys, order, actions, terms and tap/order policies match")
+    print("Surviving keys, order, actions and tap/order policies match; only Space/Tab + home-row terms differ")
 
     candidates = {key for keys, _ in actual for key in keys}
     assert {a, r} <= candidates and not {e, i, h, thumb} & candidates
