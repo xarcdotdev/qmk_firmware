@@ -357,8 +357,13 @@ TO(BASE), DE_HASH, TD(TD_CURNCY), DE_LABK, DE_RABK, DE_ASTR, KC_NU, KC_NU,  KC_N
 
 };
 
+// No combos while gaming: W, A, S, D and friends must be plain keys, sent at once.
 layer_state_t layer_state_set_user(layer_state_t state) {
-    state = update_tri_layer_state(state, BASE, QWERTY, GAME);
+#ifdef COMBO_ENABLE
+    bool gaming = layer_state_cmp(state, GAME); // GAME stays on underneath GAME_2.
+    if (gaming && is_combo_enabled()) combo_disable();
+    if (!gaming && !is_combo_enabled()) combo_enable();
+#endif
     return state;
 }
 
