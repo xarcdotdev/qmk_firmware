@@ -27,7 +27,9 @@ from the inherited `rules.mk`.
 
 By default, the eight WINM home-row modifiers remain ordinary held modifiers.
 Set `XARC_WINM_ONESHOT=yes` to use standard QMK `OSM()` actions on those same
-keys: left Alt, Ctrl, Shift and GUI on each side. Other layers and the default
+keys: left Alt, Ctrl, Shift and GUI on each side. Overlapping taps stack in any
+order. In this variant the WINM thumb (`UC_TL2`) is a plain layer key with no Esc
+tap; Esc is the fourth right thumb key instead. Other layers and the default
 build are unchanged. Use distinct targets so these experimental UF2s do not
 overwrite the default artifacts:
 
@@ -37,6 +39,9 @@ make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes \\
 make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes KYRIA_LEFT_R3_REPAIR=yes \\
     TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM_LEFT_R3_GP12
 ```
+
+Add `XARC_SHIFT_TAP=yes` (off by default, not tried on hardware) to make
+outer-left Shift also shift the next key when tapped alone; a second tap cancels.
 
 The second invocation is only for the repaired left half and includes the
 required repair flag. These targets produce separately named UF2 files.

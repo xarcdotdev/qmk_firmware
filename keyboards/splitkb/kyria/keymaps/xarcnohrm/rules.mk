@@ -6,3 +6,6 @@ include $(XARCDEV_PATH)/rules.mk
 ifeq ($(XARC_WINM_ONESHOT),yes)
     OPT_DEFS += -DXARC_WINM_ONESHOT
 endif
+ifeq ($(XARC_SHIFT_TAP),yes)
+    OPT_DEFS += -DXARC_SHIFT_TAP
+endif

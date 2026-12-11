@@ -41,11 +41,13 @@ bool is_keyboard_left_impl(void) {
     #define WINM_CTRL OSM(MOD_LCTL)
     #define WINM_SHFT OSM(MOD_LSFT)
     #define WINM_GUI  OSM(MOD_LGUI)
+    #define RTHUMB_ESC KC_ESC
 #else
     #define WINM_ALT  KC_LALT
     #define WINM_CTRL KC_LCTL
     #define WINM_SHFT KC_LSFT
     #define WINM_GUI  KC_LGUI
+    #define RTHUMB_ESC KC_NU
 #endif
 
 void keyboard_pre_init_user(void) {
@@ -96,7 +98,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   TO(QWERTY), DE_J,  DE_G,  DE_M,  DE_P,  DE_V,                                    DE_UE, DE_COMM,  DE_DOT, DE_DQUO, DE_QUOT, DE_SS,
   KC_LSFT,  DE_R,  DE_S,  DE_N,  DE_D,  DE_B,                                    TD(TD_UMLAUT), DE_A,    DE_E,    DE_I,    DE_H,    DE_X,
   TO(BASE), DE_Z,  DE_F,  DE_L,  DE_C,  DE_W,  KC_NU, KC_NU,   KC_NU,  KC_NU,    DE_Q, DE_U,   DE_O,   DE_Y,   DE_K,   DE_MINS,
-                       KC_NU, UC_TL1, UC_TL2, UC_TL3, UC_TL4,  UC_TR1, UC_TR2, UC_TR3, KC_NU, KC_TRNS
+                       KC_NU, UC_TL1, UC_TL2, UC_TL3, UC_TL4,  UC_TR1, UC_TR2, UC_TR3, RTHUMB_ESC, KC_TRNS
 ),
 
 /*
@@ -788,3 +790,7 @@ void leader_end_user(void) {
         tap_code16(LGUI(DE_9));
     }
 }
+
+#ifdef XARC_WINM_ONESHOT
+#include "winm_oneshot.h"
+#endif

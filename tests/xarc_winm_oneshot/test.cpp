@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "test_common.hpp"
 extern "C" {
 void advance_time(uint32_t ms);
@@ -5,7 +6,7 @@ void advance_time(uint32_t ms);
 }
 
 using testing::_;
-enum Position { Thumb, S, I, E, C, O };
+enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T };
 
 class Winm : public TestFixture {
   protected:
@@ -13,9 +14,9 @@ class Winm : public TestFixture {
 
     KeymapKey key(Position pos) {
         for (uint8_t l = 0; l < keymap_layer_count(); ++l) {
-            add_key(KeymapKey(l, pos, 0, keycode_at_keymap_location_raw(l, 0, pos)));
+            add_key(KeymapKey(l, pos % 10, pos / 10, keycode_at_keymap_location_raw(l, pos / 10, pos % 10)));
         }
-        return KeymapKey(0, pos, 0, keycode_at_keymap_location_raw(0, 0, pos));
+        return KeymapKey(0, pos % 10, pos / 10, keycode_at_keymap_location_raw(0, pos / 10, pos % 10));
     }
 
     void ctrl_once(Position pos) {
@@ -82,3 +83,261 @@ TEST_F(Winm, LongHoldStillActsAsCtrl) {
     EXPECT_EQ(get_mods(), 0);
     EXPECT_EQ(get_oneshot_mods(), 0);
 }
+
+// Outer-left Shift. Every key that goes down is logged; Shift makes it upper case.
+class OuterShift : public Winm {
+  protected:
+    TestDriver        driver;
+    std::string       typed;
+    report_keyboard_t last = {};
+    KeymapKey         shift = key(Outer), l = key(L), o = key(O), r = key(R), d = key(D), t = key(T);
+
+    OuterShift() {
+        EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([this](report_keyboard_t &rep) {
+            for (uint8_t code : rep.keys) {
+                if (code == KC_NO || std::find(std::begin(last.keys), std::end(last.keys), code) != std::end(last.keys)) continue;
+                typed += char((rep.mods & MOD_BIT(KC_LSFT) ? 'A' : 'a') + code - KC_A);
+            }
+            last = rep;
+        });
+    }
+    void tap(KeymapKey &k, unsigned hold = 40) {
+        tap_key(k, hold);
+        idle_for(60);
+    }
+    void expect_typed(const char *s) {
+        tap(o);
+        idle_for(300);
+        EXPECT_EQ(typed, s);
+        EXPECT_EQ(get_mods() | get_oneshot_mods(), 0);
+    }
+    void chord_th() {
+        r.press();
+        idle_for(5);
+        d.press();
+        idle_for(40);
+        r.release();
+        d.release();
+    }
+};
+TEST_F(OuterShift, TapShiftsOneKey) { tap(shift); tap(l); expect_typed("Lo"); }
+TEST_F(OuterShift, SecondTapCancels) { tap(shift); tap(shift); tap(l); expect_typed("lo"); }
+TEST_F(OuterShift, LongHoldAloneDoesNothing) { tap(shift, 250); tap(l); expect_typed("lo"); }
+TEST_F(OuterShift, HeldIsInstant) {
+    shift.press();
+    idle_for(2);
+    EXPECT_EQ(last.mods, MOD_BIT(KC_LSFT));
+    shift.release();
+    idle_for(2);
+    clear_oneshot_mods();
+    expect_typed("o");
+}
+TEST_F(OuterShift, QuickHoldShiftsOnlyWhileHeld) {
+    shift.press();
+    idle_for(10);
+    tap_key(l, 20);
+    idle_for(10);
+    tap_key(l, 20);
+    idle_for(10);
+    shift.release();
+    idle_for(20);
+    tap(l);
+    expect_typed("LLlo");
+}
+TEST_F(OuterShift, RollShiftsOnlyFirstKey) {
+    for (auto *k : {&l, &t, &r}) { // plain, layer-tap, combo candidate
+        shift.press();
+        idle_for(20);
+        k->press();
+        idle_for(10);
+        shift.release();
+        idle_for(30);
+        k->release();
+        idle_for(60);
+        tap(o);
+    }
+    expect_typed("LoToRoo");
+}
+TEST_F(OuterShift, TapThenDigraph) { tap(shift); chord_th(); idle_for(60); expect_typed("Tho"); }
+TEST_F(OuterShift, HeldDigraphDoesNotArm) {
+    shift.press();
+    idle_for(10);
+    chord_th();
+    idle_for(10);
+    shift.release();
+    idle_for(60);
+    expect_typed("THo");
+}
+TEST_F(OuterShift, StacksWithSuper) {
+    auto thumb = key(Thumb);
+    thumb.press();
+    idle_for(20);
+    tap_key(d, 40);
+    thumb.release();
+    idle_for(20);
+    tap(shift);
+    l.press();
+    idle_for(60); // L can start a combo, so it is reported after the combo term.
+    EXPECT_EQ(last.mods, MOD_BIT(KC_LSFT) | MOD_BIT(KC_LGUI));
+    l.release();
+    idle_for(60);
+    expect_typed("Lo");
+}
+
+// Stacking two WINM one-shots must not depend on press order, release order or
+// whether the taps overlap. Sweep every ordered pair on the real reports.
+enum Gesture { Sequential, Roll, Nested, SameScan, ThumbFirst };
+static const char *const gesture_names[] = {"Sequential", "Roll", "Nested", "SameScan", "ThumbFirst"};
+
+struct Mod {
+    Position    pos;
+    uint8_t     bit;
+    const char *name;
+};
+static const Mod mods[] = {
+    {R, MOD_BIT(KC_LALT), "R"}, {S, MOD_BIT(KC_LCTL), "S"}, {N, MOD_BIT(KC_LSFT), "N"}, {D, MOD_BIT(KC_LGUI), "D"},
+    {A, MOD_BIT(KC_LGUI), "A"}, {E, MOD_BIT(KC_LSFT), "E"}, {I, MOD_BIT(KC_LCTL), "I"}, {H, MOD_BIT(KC_LALT), "H"},
+};
+
+using StackParam = std::tuple<int, int, int, unsigned>; // first, second, gesture, thumb lead
+class Stack : public Winm, public testing::WithParamInterface<StackParam> {};
+
+TEST_P(Stack, BothModifiersReachOneKey) {
+    const Mod &a = mods[std::get<0>(GetParam())], &b = mods[std::get<1>(GetParam())];
+    const int  gesture = std::get<2>(GetParam());
+    if (a.bit == b.bit) return; // Same modifier on both hands; nothing to stack.
+
+    TestDriver                     driver;
+    std::vector<report_keyboard_t> reports;
+    EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([&](report_keyboard_t &r) { reports.push_back(r); });
+    auto thumb = key(Thumb), x = key(a.pos), y = key(b.pos), l = key(L), o = key(O);
+
+    thumb.press();
+    idle_for(std::get<3>(GetParam()));
+    switch (gesture) {
+        case Sequential: // x down, x up, y down, y up
+            tap_key(x, 40);
+            idle_for(30);
+            tap_key(y, 40);
+            break;
+        case Roll: // x down, y down, x up, y up
+            x.press();
+            idle_for(15);
+            y.press();
+            idle_for(40);
+            x.release();
+            idle_for(15);
+            y.release();
+            break;
+        case Nested: // x down, y down, y up, x up
+            x.press();
+            idle_for(15);
+            y.press();
+            idle_for(40);
+            y.release();
+            idle_for(15);
+            x.release();
+            break;
+        case SameScan:
+            x.press();
+            y.press();
+            idle_for(50);
+            x.release();
+            y.release();
+            break;
+        case ThumbFirst: // x down, y down, thumb up, x up, y up
+            x.press();
+            idle_for(15);
+            y.press();
+            idle_for(30);
+            thumb.release();
+            idle_for(15);
+            x.release();
+            idle_for(15);
+            y.release();
+            break;
+    }
+    idle_for(30);
+    if (gesture != ThumbFirst) thumb.release();
+    idle_for(60);
+
+    for (auto &r : reports) {
+        for (uint8_t code : r.keys) EXPECT_EQ(code, KC_NO) << "arming the modifiers typed a key";
+    }
+    reports.clear();
+    tap_key(l, 30);
+    idle_for(60);
+    tap_key(o, 30);
+    idle_for(60);
+
+    int seen_l = 0, seen_o = 0;
+    for (auto &r : reports) {
+        for (uint8_t code : r.keys) {
+            if (code == KC_L) {
+                ++seen_l;
+                EXPECT_EQ(r.mods, a.bit | b.bit) << "wrong modifiers on L";
+            }
+            if (code == KC_O) {
+                ++seen_o;
+                EXPECT_EQ(r.mods, 0) << "modifiers leaked onto the next key";
+            }
+        }
+    }
+    EXPECT_EQ(seen_l, 1);
+    EXPECT_EQ(seen_o, 1);
+    EXPECT_EQ(get_mods() | get_oneshot_mods(), 0);
+    clear_oneshot_mods();
+    clear_mods();
+}
+TEST_F(Winm, FourModifiersAtOnce) {
+    auto thumb = key(Thumb), r = key(R), s = key(S), n = key(N), d = key(D), l = key(L);
+    for (unsigned lead : {10u, 60u, 220u}) {
+        SCOPED_TRACE(lead);
+        TestDriver driver;
+        EXPECT_ANY_REPORT(driver).Times(testing::AnyNumber());
+        thumb.press();
+        idle_for(lead);
+        for (auto *k : {&r, &s, &n, &d}) { k->press(); idle_for(8); }
+        idle_for(30);
+        for (auto *k : {&d, &n, &s, &r}) { k->release(); idle_for(8); }
+        thumb.release();
+        idle_for(60);
+        VERIFY_AND_CLEAR(driver);
+        EXPECT_REPORT(driver, (KC_LALT, KC_LCTL, KC_LSFT, KC_LGUI, KC_L));
+        EXPECT_EMPTY_REPORT(driver).Times(testing::AnyNumber());
+        tap_key(l, 30);
+        idle_for(500);
+        VERIFY_AND_CLEAR(driver);
+    }
+}
+// Combos must still work on BASE, including right after a WINM thumb tap, which must not send Esc.
+TEST_F(Winm, BaseCombosSurvive) {
+    TestDriver driver;
+    auto thumb = key(Thumb), r = key(R), d = key(D);
+    testing::InSequence seq;
+    tap_key(thumb, 40);
+    idle_for(20);
+    EXPECT_REPORT(driver, (KC_T));
+    EXPECT_EMPTY_REPORT(driver);
+    EXPECT_REPORT(driver, (KC_H));
+    EXPECT_EMPTY_REPORT(driver);
+    r.press();
+    idle_for(5);
+    d.press();
+    idle_for(60);
+    r.release();
+    d.release();
+    idle_for(60);
+}
+TEST_F(Winm, RightThumbSendsEsc) {
+    TestDriver driver;
+    auto esc = key(Esc);
+    testing::InSequence seq;
+    EXPECT_REPORT(driver, (KC_ESC));
+    EXPECT_EMPTY_REPORT(driver);
+    tap_key(esc, 40);
+    idle_for(60);
+}
+INSTANTIATE_TEST_SUITE_P(Pairs, Stack, testing::Combine(testing::Range(0, 8), testing::Range(0, 8), testing::Range(0, 5), testing::Values(10u, 60u, 220u)), [](const testing::TestParamInfo<StackParam> &i) {
+    return std::string(mods[std::get<0>(i.param)].name) + mods[std::get<1>(i.param)].name + "_" + gesture_names[std::get<2>(i.param)] + "_Lead" + std::to_string(std::get<3>(i.param));
+});

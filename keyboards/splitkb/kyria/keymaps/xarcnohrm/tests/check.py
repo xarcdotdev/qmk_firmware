@@ -45,11 +45,13 @@ def main():
         b"    #define WINM_CTRL OSM(MOD_LCTL)\n"
         b"    #define WINM_SHFT OSM(MOD_LSFT)\n"
         b"    #define WINM_GUI  OSM(MOD_LGUI)\n"
+        b"    #define RTHUMB_ESC KC_ESC\n"
         b"#else\n"
         b"    #define WINM_ALT  KC_LALT\n"
         b"    #define WINM_CTRL KC_LCTL\n"
         b"    #define WINM_SHFT KC_LSFT\n"
         b"    #define WINM_GUI  KC_LGUI\n"
+        b"    #define RTHUMB_ESC KC_NU\n"
         b"#endif\n"
     )
     expected = expected.replace(
@@ -64,6 +66,12 @@ def main():
         b"                                KC_TRNS,       WINM_GUI,      WINM_SHFT,    WINM_CTRL,    WINM_ALT,      KC_NU,",
         1,
     )
+    expected = expected.replace(
+        b"\n                       KC_NU, UC_TL1, UC_TL2, UC_TL3, UC_TL4,  UC_TR1, UC_TR2, UC_TR3, KC_NU, KC_TRNS\n",
+        b"\n                       KC_NU, UC_TL1, UC_TL2, UC_TL3, UC_TL4,  UC_TR1, UC_TR2, UC_TR3, RTHUMB_ESC, KC_TRNS\n",
+        1,
+    )
+    expected += b'\n#ifdef XARC_WINM_ONESHOT\n#include "winm_oneshot.h"\n#endif\n'
     actual_keymap = (MAP / "keymap.c").read_bytes()
     assert actual_keymap == expected, "Unexpected keymap change beyond BASE Shift and conditional WINM modifiers"
     rules = (MAP / "rules.mk").read_text()
