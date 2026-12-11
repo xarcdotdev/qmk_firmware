@@ -15,8 +15,7 @@ The keymap is [`xarc`](users/xarc/readme.md), shared with my Aurora Sofle v2. Th
 On the left half, thumb row R3 is wired to GP12 instead of B3/GP20. Build its firmware with the repair flag, which also forces left handedness:
 
 ```sh
-make splitkb/kyria/rev2/base:xarc KYRIA_LEFT_R3_REPAIR=yes \
-    TARGET=splitkb_kyria_rev2_base_xarc_LEFT_R3_GP12
+make splitkb/kyria/rev2/base:xarc KYRIA_LEFT_R3_REPAIR=yes
 ```
 
 **Never flash the repair build to the right half.** It can stay on its normal firmware, because the keymap runs on the half connected to USB.
