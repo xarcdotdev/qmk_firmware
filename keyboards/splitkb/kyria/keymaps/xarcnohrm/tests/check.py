@@ -71,6 +71,11 @@ def main():
         b"\n                       KC_NU, UC_TL1, UC_TL2, UC_TL3, UC_TL4,  UC_TR1, UC_TR2, UC_TR3, RTHUMB_ESC, KC_TRNS\n",
         1,
     )
+    nav_end = (
+        b"                navr_combo_mods &= ~MOD_BIT(KC_LGUI);\n            }\n        }\n    }\n"
+    )
+    assert expected.count(nav_end) == 1
+    expected = expected.replace(nav_end, nav_end + b"#ifdef XARC_WINM_ONESHOT\n    nav_tap_task();\n#endif\n")
     expected += b'\n#ifdef XARC_WINM_ONESHOT\n#include "winm_oneshot.h"\n#endif\n'
     actual_keymap = (MAP / "keymap.c").read_bytes()
     assert actual_keymap == expected, "Unexpected keymap change beyond BASE Shift and conditional WINM modifiers"

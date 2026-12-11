@@ -757,6 +757,9 @@ void housekeeping_task_user(void) {
             }
         }
     }
+#ifdef XARC_WINM_ONESHOT
+    nav_tap_task();
+#endif
 }
 
 void leader_end_user(void) {

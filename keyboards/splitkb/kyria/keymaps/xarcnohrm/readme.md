@@ -28,9 +28,10 @@ from the inherited `rules.mk`.
 By default, the eight WINM home-row modifiers remain ordinary held modifiers.
 Set `XARC_WINM_ONESHOT=yes` to use standard QMK `OSM()` actions on those same
 keys: left Alt, Ctrl, Shift and GUI on each side. Overlapping taps stack in any
-order. In this variant the WINM thumb (`UC_TL2`) is a plain layer key with no Esc
-tap; Esc is the fourth right thumb key instead. Other layers and the default
-build are unchanged. Use distinct targets so these experimental UF2s do not
+order, and on the left hand the thumb may land last. In this variant the WINM thumb (`UC_TL2`) is a plain layer key with no Esc
+tap; Esc is the fourth right thumb key instead. Space + R/S/N/D still
+holds NAVR plus that modifier, but a quick tap now types the space and the letter.
+Other layers and the default build are unchanged. Use distinct targets so these experimental UF2s do not
 overwrite the default artifacts:
 
 ```sh

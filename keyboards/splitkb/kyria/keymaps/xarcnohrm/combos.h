@@ -243,8 +243,17 @@ combo_t key_combos[COMBO_LENGTH] = {
 
 
 //Combo Processing
+#ifdef XARC_WINM_ONESHOT
+// nav_tap.h
+bool nav_combo_event(uint16_t combo_index, bool pressed);
+void nav_tap_task(void);
+#endif
+
 void process_combo_event(uint16_t combo_index, bool pressed) {
     action_tapping_process((keyrecord_t){});
+#ifdef XARC_WINM_ONESHOT
+    if (nav_combo_event(combo_index, pressed)) return;
+#endif
     switch(combo_index) {
         case GUI_TAB:
             if (pressed) {
@@ -550,6 +559,9 @@ bool get_combo_must_press_in_order(uint16_t combo_index, combo_t *combo) {
         // Modifier + key combos (single modifier)
         case GUI_TAB:
         case SHT_TAB:
+#ifdef XARC_WINM_ONESHOT
+        case ALT_TAB:
+#endif
         case CTL_TAB:
         // case ALT_SPACE:
         case ALT_F4_COMBO:

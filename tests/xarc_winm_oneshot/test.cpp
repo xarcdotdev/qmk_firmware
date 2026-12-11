@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <map>
 #include "test_common.hpp"
 extern "C" {
 void advance_time(uint32_t ms);
@@ -6,7 +7,7 @@ void advance_time(uint32_t ms);
 }
 
 using testing::_;
-enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T };
+enum Position { Thumb, R, S, N, D, A, E, I, H, L, C, O, Esc, Outer, T, Space, Tab };
 
 class Winm : public TestFixture {
   protected:
@@ -341,3 +342,151 @@ TEST_F(Winm, RightThumbSendsEsc) {
 INSTANTIATE_TEST_SUITE_P(Pairs, Stack, testing::Combine(testing::Range(0, 8), testing::Range(0, 8), testing::Range(0, 5), testing::Values(10u, 60u, 220u)), [](const testing::TestParamInfo<StackParam> &i) {
     return std::string(mods[std::get<0>(i.param)].name) + mods[std::get<1>(i.param)].name + "_" + gesture_names[std::get<2>(i.param)] + "_Lead" + std::to_string(std::get<3>(i.param));
 });
+
+// Thumb + two left home-row keys as one chord, then Space: every press order,
+// every release order.
+using ChordParam = std::tuple<int, int, int, int, unsigned>; // mods, press order, release order, gap
+class Chord : public Winm, public testing::WithParamInterface<ChordParam> {};
+static const int orders[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+
+TEST_P(Chord, ThenSpace) {
+    const Mod     &a = mods[std::get<0>(GetParam())], &b = mods[std::get<1>(GetParam())];
+    const unsigned gap = std::get<4>(GetParam());
+    if (a.pos >= b.pos) return; // The press orders already cover the mirror image.
+
+    TestDriver                     driver;
+    std::vector<report_keyboard_t> reports;
+    EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([&](report_keyboard_t &r) { reports.push_back(r); });
+    KeymapKey keys[] = {key(Thumb), key(a.pos), key(b.pos)};
+    auto      space = key(Space), o = key(O);
+
+    for (int i : orders[std::get<2>(GetParam())]) {
+        keys[i].press();
+        idle_for(gap);
+    }
+    idle_for(40);
+    for (int i : orders[std::get<3>(GetParam())]) {
+        keys[i].release();
+        idle_for(gap);
+    }
+    idle_for(50);
+    for (auto &r : reports) {
+        for (uint8_t code : r.keys) EXPECT_EQ(code, KC_NO) << "the chord typed a key";
+    }
+    EXPECT_EQ(layer_state, 0) << "WINM is stuck on";
+    reports.clear();
+    tap_key(space, 60);
+    idle_for(80);
+    tap_key(o, 40);
+    idle_for(80);
+
+    std::string typed;
+    for (auto &r : reports) {
+        for (uint8_t code : r.keys) {
+            if (code == KC_SPC) {
+                typed += ' ';
+                EXPECT_EQ(r.mods, a.bit | b.bit) << "wrong modifiers on Space";
+            }
+            if (code == KC_O) {
+                typed += 'o';
+                EXPECT_EQ(r.mods, 0) << "modifiers leaked onto the next key";
+            }
+        }
+    }
+    EXPECT_EQ(typed, " o");
+    EXPECT_EQ(get_mods() | get_oneshot_mods(), 0);
+    clear_oneshot_mods();
+    clear_mods();
+    layer_clear();
+}
+INSTANTIATE_TEST_SUITE_P(Left, Chord, testing::Combine(testing::Range(0, 4), testing::Range(0, 4), testing::Range(0, 6), testing::Range(0, 6), testing::Values(1u, 8u, 15u)), [](const testing::TestParamInfo<ChordParam> &i) {
+    return std::string(mods[std::get<0>(i.param)].name) + mods[std::get<1>(i.param)].name + "_Press" + std::to_string(std::get<2>(i.param)) + "_Release" + std::to_string(std::get<3>(i.param)) + "_Gap" + std::to_string(std::get<4>(i.param));
+});
+
+// Ordinary typing is untouched: digraphs still fire, and a letter that was already
+// released before the thumb stays a letter.
+TEST_F(OuterShift, ChStillTypesCh) {
+    auto n = key(N);
+    d.press();
+    idle_for(5);
+    n.press();
+    idle_for(40);
+    d.release();
+    n.release();
+    idle_for(60);
+    expect_typed("cho");
+}
+TEST_F(OuterShift, ReleasedLetterThenThumbTypesLetter) {
+    auto thumb = key(Thumb);
+    tap_key(d, 15);
+    idle_for(2);
+    tap_key(thumb, 30);
+    idle_for(30);
+    expect_typed("do");
+}
+class Four : public Winm, public testing::WithParamInterface<bool> {};
+TEST_P(Four, EveryReleaseOrder) {
+    auto        thumb = key(Thumb), r = key(R), s = key(S), n = key(N), d = key(D), l = key(L);
+    std::vector<KeymapKey *> order = {&r, &s, &n, &d, &thumb};
+    if (GetParam()) std::rotate(order.begin(), order.end() - 1, order.end()); // Thumb first.
+    std::vector<int>         release = {0, 1, 2, 3, 4};
+    do { // Every release order; this fills QMK's eight-slot tap-hold buffer.
+        TestDriver driver;
+        EXPECT_ANY_REPORT(driver).Times(testing::AnyNumber());
+        for (auto *k : order) { k->press(); idle_for(5); }
+        idle_for(40);
+        for (int i : release) { order[i]->release(); idle_for(5); }
+        idle_for(60);
+        EXPECT_EQ(layer_state, 0) << "WINM is stuck on";
+        VERIFY_AND_CLEAR(driver);
+        EXPECT_REPORT(driver, (KC_LALT, KC_LCTL, KC_LSFT, KC_LGUI, KC_L));
+        EXPECT_EMPTY_REPORT(driver).Times(testing::AnyNumber());
+        tap_key(l, 30);
+        idle_for(500);
+        VERIFY_AND_CLEAR(driver);
+    } while (std::next_permutation(release.begin(), release.end()));
+}
+INSTANTIATE_TEST_SUITE_P(Thumb, Four, testing::Bool());
+
+// Home row + Tab thumb, in any press order within the 40 ms default combo term.
+using TabParam = std::tuple<int, unsigned>; // which chord, gap
+class TabChord : public Winm, public testing::WithParamInterface<TabParam> {};
+
+TEST_P(TabChord, AnyPressOrder) {
+    const std::vector<std::vector<Position>> chords = {{R}, {S}, {N}, {D}, {S, N}};
+    const uint8_t                            want[] = {MOD_BIT(KC_LALT), MOD_BIT(KC_LCTL), MOD_BIT(KC_LSFT), MOD_BIT(KC_LGUI), MOD_BIT(KC_LCTL) | MOD_BIT(KC_LSFT)};
+    const int                                chord  = std::get<0>(GetParam());
+    std::vector<Position>                    order  = chords[chord];
+    order.push_back(Tab);
+    std::sort(order.begin(), order.end());
+    std::vector<std::pair<uint8_t, uint8_t>> typed; // mods, key
+    uint8_t                                  last = 0;
+    TestDriver                               driver;
+    EXPECT_CALL(driver, send_keyboard_mock(_)).WillRepeatedly([&](report_keyboard_t &r) {
+        uint8_t code = 0;
+        for (uint8_t k : r.keys) code = k ? k : code;
+        if (code && code != last) typed.push_back({r.mods, code});
+        last = code;
+    });
+    std::map<Position, KeymapKey> keys;
+    for (Position p : order) keys.emplace(p, key(p));
+    do {
+        typed.clear();
+        for (Position p : order) {
+            keys.at(p).press();
+            idle_for(std::get<1>(GetParam()));
+        }
+        idle_for(30);
+        for (Position p : order) {
+            keys.at(p).release();
+            idle_for(5);
+        }
+        idle_for(400);
+        ASSERT_EQ(typed.size(), 1u);
+        EXPECT_EQ(typed[0].second, KC_TAB);
+        EXPECT_EQ(typed[0].first, want[chord]);
+        EXPECT_EQ(get_mods() | get_oneshot_mods(), 0);
+        EXPECT_EQ(layer_state, 0);
+    } while (std::next_permutation(order.begin(), order.end()));
+}
+INSTANTIATE_TEST_SUITE_P(Combos, TabChord, testing::Combine(testing::Range(0, 5), testing::Values(1u, 20u, 35u)));
