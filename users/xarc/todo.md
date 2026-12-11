@@ -2,7 +2,7 @@
 # TODO
 
 # QMK COMPILE COMMAND
-qmk compile -kb splitkb/kyria/rev2 -km xarcdev -e CONVERT_TO=liatris
+qmk compile -kb splitkb/kyria/rev2/base -km xarc
 
 
 # Current Problems with OneShotModifiers

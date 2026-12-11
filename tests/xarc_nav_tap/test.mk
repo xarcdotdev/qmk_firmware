@@ -2,3 +2,4 @@ COMBO_ENABLE = yes
 LEADER_ENABLE = yes
 TAP_DANCE_ENABLE = yes
 CAPS_WORD_ENABLE = yes
+VPATH += users/xarc

@@ -67,7 +67,14 @@
 
 // Thumbcluster
 #define UC_TL1 LT(INVRT, KC_ESC)
+#ifdef XARC_WINM_ONESHOT
+// No Esc on tap: a fumbled modifier must not send Esc (it has its own right-thumb
+// key). As a plain layer key it also switches at once, before BASE combos can
+// match the home-row keys.
+#define UC_TL2 MO(WINM)
+#else
 #define UC_TL2 LT(WINM,  KC_ESC)
+#endif
 #define UC_TL3 LT(NAVR,  KC_SPC)
 #define UC_TL4 LT(MOUR,  KC_TAB)
 #define UC_TL5 LT(MOURI, KC_TAB)

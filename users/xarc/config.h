@@ -4,16 +4,6 @@
 // HARDWARE & SYSTEM
 // =============================================================================
 
-#ifdef KYRIA_LEFT_R3_REPAIR
-  #if !defined(KEYBOARD_splitkb_kyria_rev2_base) || !defined(CONVERT_TO_LIATRIS)
-    #error "KYRIA_LEFT_R3_REPAIR requires splitkb/kyria/rev2/base converted to liatris"
-  #endif
-
-  // Liatris pad 12 (Elite-C B7); the active Pro Micro converter lacks the B7 alias.
-  #undef MATRIX_ROW_PINS
-  #define MATRIX_ROW_PINS { F6, F7, B1, 12U }
-#endif
-
 #define DEBOUNCE 15
 #define ENCODER_RESOLUTION 2
 
@@ -52,7 +42,12 @@
 
 // If key is pressed quickly and released while Tap-Hold button is pressed: do hold action
 #define PERMISSIVE_HOLD
-// #define PERMISSIVE_HOLD_PER_KEY
+#ifdef XARC_WINM_ONESHOT
+  #define PERMISSIVE_HOLD_PER_KEY // see winm_oneshot.h
+  // Four modifiers plus the thumb overflow the default 8 (7 usable), which drops the
+  // thumb release and leaves WINM stuck on.
+  #define WAITING_BUFFER_SIZE 16
+#endif
 
 // Immediately activate hold when another key is pressed (per-key for thumb keys)
 #define HOLD_ON_OTHER_KEY_PRESS_PER_KEY

@@ -3,4 +3,4 @@
 #undef MATRIX_ROWS
 #define MATRIX_ROWS 10 // The Sofle's
 #define XARC_WINM_ONESHOT
-#include "../../keyboards/splitkb/kyria/keymaps/xarcnohrm/config.h"
+#include "../../users/xarc/config.h"

@@ -1,13 +1,15 @@
-# =============================================================================
-# Board Configuration
-# =============================================================================
-CONVERT_TO = liatris
+# Shared by all my keyboards. QMK reads this after the keymap's own rules.mk, so anything
+# set here wins: settings that differ per keyboard (CONVERT_TO, encoders, LEDs) go there.
 
 # =============================================================================
 # Build Options
 # =============================================================================
-ifeq ($(KYRIA_LEFT_R3_REPAIR),yes)
-  OPT_DEFS += -DKYRIA_LEFT_R3_REPAIR
+XARC_WINM_ONESHOT ?= yes
+ifeq ($(XARC_WINM_ONESHOT),yes)
+  OPT_DEFS += -DXARC_WINM_ONESHOT
+endif
+ifeq ($(XARC_SHIFT_TAP),yes)
+  OPT_DEFS += -DXARC_SHIFT_TAP
 endif
 
 EXTRAFLAGS += -flto
@@ -36,7 +38,6 @@ LEADER_ENABLE = yes
 # =============================================================================
 # Display & Lighting - Disabled
 # =============================================================================
-ENCODER_ENABLE = no         # Rotary encoders
 LED_UPDATE_USER_ENABLE = no
 OLED_ENABLE = no
 RGBLIGHT_ENABLE = no        # RGB underglow

@@ -1,17 +1,15 @@
-# Aurora Sofle v2 xarcnohrm
+# Aurora Sofle v2 xarc
 
-The [Kyria `xarcnohrm` keymap](../../../../kyria/keymaps/xarcnohrm/readme.md) on the
-Aurora Sofle v2 / Liatris. Layers, combos and timings are included from the Kyria
-files, so a change there also changes the Sofle; rebuild both.
+My [shared keymap](../../../../../../users/xarc/readme.md) on the Aurora Sofle v2 /
+Liatris.
 
 From the repository root:
 
 ```sh
-make splitkb/aurora/sofle_v2/rev1:xarcnohrm
+make splitkb/aurora/sofle_v2/rev1:xarc
 ```
 
-This writes `splitkb_aurora_sofle_v2_rev1_xarcnohrm.uf2`. Flash it to both halves.
-One-shot modifiers are on by default (`XARC_WINM_ONESHOT=no` turns them off).
+This writes `splitkb_aurora_sofle_v2_rev1_xarc.uf2`. Flash it to both halves.
 
 ## Sofle extras
 
@@ -30,4 +28,5 @@ OLED displays are off, as on the Kyria.
 
 ## Test
 
-`make test:xarc_sofle_nav_tap` runs the Kyria's Space chord tests on this keymap.
+`make test:xarc_sofle_nav_tap` runs the Space chord tests at the Sofle's matrix
+positions.

@@ -1,5 +1,4 @@
 #pragma once
-#include "../../../../kyria/keymaps/xarcnohrm/config.h"
 
 // As in the Sofle's default keymap.
 #define RGB_MATRIX_SLEEP

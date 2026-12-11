@@ -1,5 +1,5 @@
 // WINM one-shots: neither press order, release order nor a late thumb may matter.
-// Included by keymap.c when XARC_WINM_ONESHOT is set.
+// Included by xarc.c when XARC_WINM_ONESHOT is set.
 #include "nav_tap.h"
 
 // With plain PERMISSIVE_HOLD, D down, N down, N up, D up makes D a *held* Super,

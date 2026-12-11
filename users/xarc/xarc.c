@@ -1,3 +1,5 @@
+// The keymap shared by all my keyboards, written for the Kyria's LAYOUT. Each keyboard's
+// keymap.c sets its matrix positions (UC_TL3_*, HRM_*) and then includes this file.
 #include QMK_KEYBOARD_H
 #include "keymap_german.h"
 #include "keycodes.h"
@@ -14,29 +16,8 @@
 #endif
 
 // State tracking for NAVR combo layer activation
-#ifndef UC_TL3_ROW // The Aurora Sofle keymap sets its own positions
-// UC_TL3 matrix position on Kyria rev2: row 3, column 1 (left side)
-#define UC_TL3_ROW 3
-#define UC_TL3_COL 1
-
-// Homerow modifier key matrix positions (left side, row 1)
-// R=col 6, S=col 5, N=col 4, D=col 3
-#define HRM_ROW 1
-#define HRM_R_COL 6  // ALT
-#define HRM_S_COL 5  // CTL
-#define HRM_N_COL 4  // SHT
-#define HRM_D_COL 3  // GUI
-#endif
-
 bool navr_combo_active = false;
 uint8_t navr_combo_mods = 0;  // Track which mods are registered via NAVR combo
-
-#ifdef KYRIA_LEFT_R3_REPAIR
-// This UF2 is only for the repaired half. Do not probe R3 to determine handedness.
-bool is_keyboard_left_impl(void) {
-    return true;
-}
-#endif
 
 #ifdef XARC_WINM_ONESHOT
     #define WINM_ALT  OSM(MOD_LALT)

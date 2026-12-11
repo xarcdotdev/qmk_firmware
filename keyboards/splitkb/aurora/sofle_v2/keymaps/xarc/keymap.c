@@ -1,5 +1,5 @@
-// The Kyria's xarcnohrm keymap on the Aurora Sofle v2. Layers, combos and behavior all
-// come from the Kyria files; this one only adds what the Sofle has extra.
+// Aurora Sofle v2. The keymap itself is shared: users/xarc/xarc.c. This file only adds
+// what the Sofle has extra.
 #include QMK_KEYBOARD_H
 
 // Left-half matrix positions of Space and R, S, N, D, which the Space + R/S/N/D
@@ -36,7 +36,7 @@
 }
 // clang-format on
 
-#include "../../../../kyria/keymaps/xarcnohrm/keymap.c"
+#include "xarc.c"
 
 #ifdef ENCODER_MAP_ENABLE
 // {left, right}. Layers left out fall through to BASE.

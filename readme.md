@@ -10,13 +10,13 @@ This is a keyboard firmware based on the [tmk\_keyboard firmware](https://github
 
 ## My Kyria rev2.1 / Liatris
 
-The current keymap is [`xarcnohrm`](keyboards/splitkb/kyria/keymaps/xarcnohrm/readme.md), built with `XARC_WINM_ONESHOT=yes`. Without that flag you get the older modifier behavior. The previous keymap, `xarcdev`, is still here.
+The keymap is [`xarc`](users/xarc/readme.md), shared with my Aurora Sofle v2. The previous one, `xarcdev`, is kept in git under the tag `xarcdev-last`.
 
 On the left half, thumb row R3 is wired to GP12 instead of B3/GP20. Build its firmware with the repair flag, which also forces left handedness:
 
 ```sh
-make splitkb/kyria/rev2/base:xarcnohrm XARC_WINM_ONESHOT=yes KYRIA_LEFT_R3_REPAIR=yes \
-    TARGET=splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM_LEFT_R3_GP12
+make splitkb/kyria/rev2/base:xarc KYRIA_LEFT_R3_REPAIR=yes \
+    TARGET=splitkb_kyria_rev2_base_xarc_LEFT_R3_GP12
 ```
 
 **Never flash the repair build to the right half.** It can stay on its normal firmware, because the keymap runs on the half connected to USB.
@@ -25,7 +25,7 @@ To flash the left half:
 
 1. Unplug USB, then disconnect the split cable.
 2. Connect USB to the left half and double-tap RESET.
-3. Copy `splitkb_kyria_rev2_base_xarcnohrm_WINM_OSM_LEFT_R3_GP12.uf2` to `RPI-RP2`.
+3. Copy `splitkb_kyria_rev2_base_xarc_LEFT_R3_GP12.uf2` to `RPI-RP2`.
 4. Unplug USB, then reconnect the split cable.
 
 ## Documentation
