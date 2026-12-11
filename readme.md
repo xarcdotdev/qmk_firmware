@@ -28,6 +28,25 @@ To flash the left half:
 3. Copy `splitkb_kyria_rev2_base_xarc_LEFT_R3_GP12.uf2` to `RPI-RP2`.
 4. Unplug USB, then reconnect the split cable.
 
+## My Aurora Sofle v2 / Liatris
+
+It uses the same keymap. On the right half, two rows are rewired:
+
+| Row | Wired to | Instead of |
+|---|---|---|
+| R1 (top letter row) | GP12 | B1/GP22 |
+| R2 (home row) | GP13 | F7/GP26 |
+
+Build the right half's firmware with the repair flag:
+
+```sh
+make splitkb/aurora/sofle_v2/rev1:xarc SOFLE_RIGHT_R1_R2_REPAIR=yes
+```
+
+**Never flash the normal build to the right half:** those two rows would stop working. The left half uses the normal build, `make splitkb/aurora/sofle_v2/rev1:xarc`.
+
+To flash the right half, follow the Kyria steps above, but connect USB to the right half and copy `splitkb_aurora_sofle_v2_rev1_xarc_RIGHT_R1_GP12_R2_GP13.uf2`.
+
 ## Documentation
 
 * [See the official documentation on docs.qmk.fm](https://docs.qmk.fm)

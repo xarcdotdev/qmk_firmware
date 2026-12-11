@@ -6,10 +6,17 @@ Liatris.
 From the repository root:
 
 ```sh
+# Left half
 make splitkb/aurora/sofle_v2/rev1:xarc
+
+# Repaired right half (R1 on GP12, R2 on GP13)
+make splitkb/aurora/sofle_v2/rev1:xarc SOFLE_RIGHT_R1_R2_REPAIR=yes
 ```
 
-This writes `splitkb_aurora_sofle_v2_rev1_xarc.uf2`. Flash it to both halves.
+The first writes `splitkb_aurora_sofle_v2_rev1_xarc.uf2`, the second
+`splitkb_aurora_sofle_v2_rev1_xarc_RIGHT_R1_GP12_R2_GP13.uf2`.
+**Never flash the first to the right half:** its top letter row and home row would stop
+working.
 
 ## Sofle extras
 

@@ -8,7 +8,8 @@ behavior are all here, so a change applies to every keyboard; rebuild each one.
 | [Kyria rev2](../../keyboards/splitkb/kyria/keymaps/xarc/readme.md) | `make splitkb/kyria/rev2/base:xarc` |
 | [Aurora Sofle v2](../../keyboards/splitkb/aurora/sofle_v2/keymaps/xarc/readme.md) | `make splitkb/aurora/sofle_v2/rev1:xarc` |
 
-The Kyria's repaired left half needs its own build; see the Kyria's page.
+The Kyria's left half and the Sofle's right half are rewired and need their own builds;
+see their pages.
 
 ## Files
 
