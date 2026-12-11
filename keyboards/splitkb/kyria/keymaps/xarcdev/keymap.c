@@ -29,6 +29,13 @@
 bool navr_combo_active = false;
 uint8_t navr_combo_mods = 0;  // Track which mods are registered via NAVR combo
 
+#ifdef KYRIA_LEFT_R3_REPAIR
+// This UF2 is only for the repaired half. Do not probe R3 to determine handedness.
+bool is_keyboard_left_impl(void) {
+    return true;
+}
+#endif
+
 void keyboard_pre_init_user(void) {
     gpio_set_pin_output(24);
     gpio_write_pin_high(24);

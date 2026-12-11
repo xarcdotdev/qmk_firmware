@@ -6,6 +6,10 @@ CONVERT_TO = liatris
 # =============================================================================
 # Build Options
 # =============================================================================
+ifeq ($(KYRIA_LEFT_R3_REPAIR),yes)
+  OPT_DEFS += -DKYRIA_LEFT_R3_REPAIR
+endif
+
 EXTRAFLAGS += -flto
 LTO_ENABLE = yes
 
